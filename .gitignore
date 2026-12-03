@@ -1,0 +1,25 @@
+
+# Environnement Python
+venv/
+.venv/
+env/
+
+# Cache Python
+__pycache__/
+*.py[cod]
+
+# Base vectorielle générée automatiquement
+chroma_db/
+
+# Secrets et variables d'environnement
+.env
+.env.*
+!.env.example
+
+# Configuration des éditeurs
+.vscode/
+.idea/
+
+# Fichiers temporaires
+*.log
+.DS_Store
