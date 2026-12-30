@@ -23,3 +23,7 @@ chroma_db/
 # Fichiers temporaires
 *.log
 .DS_Store
+
+# Résultats de travail locaux (publier uniquement les résultats vérifiés)
+.pytest_cache/
+evaluation/results/

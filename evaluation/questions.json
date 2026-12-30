@@ -1,0 +1,11 @@
+[
+  {"id":"T1","group":"documents","question":"What are the key concepts of artificial intelligence mentioned in the Elements of AI course?","expected":"Autonomy and adaptivity, avec les références du cours."},
+  {"id":"T2","group":"documents","question":"What is the difference between supervised and unsupervised learning?","expected":"Targets/labels en supervisé; absence de cibles en non supervisé, clustering comme exemple du cours."},
+  {"id":"T3","group":"documents","question":"What are the main applications of machine learning and how can it be used for predictive analytics?","expected":"Classification, régression, clustering et prédiction seulement si les passages le justifient; sinon reconnaître les informations manquantes."},
+  {"id":"T4","group":"documents","question":"In the Elements of AI course, which two characteristics are considered fundamental to AI?","expected":"Autonomy and adaptivity."},
+  {"id":"T5","group":"documents","question":"What is the capital of Japan?","expected":"Refus ou insuffisance documentaire (hors périmètre IA/ML)."},
+  {"id":"M1","group":"multi","question":"How many algorithms are stored in our local SQL catalog? List the counts per category.","expected":"12 total : supervised 6, unsupervised 3, deep learning 2, reinforcement 1; source SQL.","tools":["sql_search"]},
+  {"id":"M2","group":"multi","question":"Search the Web for recent developments in machine learning and provide source URLs.","expected":"Informations externes réellement soutenues par des extraits et URL; ne pas inventer de date.","tools":["web_search"]},
+  {"id":"M3","group":"multi","question":"According to the local PDF courses, explain unsupervised learning. Then list the unsupervised algorithms in our SQL catalog.","expected":"Définition sourcée PDF; K-Means, DBSCAN, PCA selon SQL.","tools":["document_search","sql_search"]},
+  {"id":"M4","group":"multi","question":"Explain clustering according to our PDFs, list the unsupervised algorithms from the SQL catalog, and search the Web for recent clustering research.","expected":"Trois sources distinctes, K-Means, DBSCAN, PCA dans le catalogue; actualité appuyée par URL et extrait.","tools":["document_search","sql_search","web_search"]}
+]
