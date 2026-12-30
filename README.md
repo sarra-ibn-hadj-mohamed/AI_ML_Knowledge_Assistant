@@ -1,206 +1,266 @@
-# AI & ML Knowledge Assistant — Agentic RAG
+# AI & ML Knowledge Assistant
 
-Version complète corrigée du mini-projet de Sarra Ibn Hadj Mohamed.
-Architecture **Single Agent** avec LangChain, LangGraph, Ollama et Streamlit.
-L'archive inclut le corpus de quatre PDF, l'index ChromaDB original (205 chunks),
-la base SQLite originale (4 catégories, 12 algorithmes, 24 applications), le
-RAG classique, l'agent multi-sources, les tests et l'évaluation.
+Assistant Agentic RAG multi-sources spécialisé en intelligence artificielle et
+machine learning.
 
-## Démarrage sous Windows
+**Réalisé par :** Sarra Ibn Hadj Mohamed  
+**Module :** Prompt Engineering & Agentic IA  
+**Année universitaire :** 2026–2027
 
-Arrêter l'ancienne application (Ctrl+C) et sauvegarder le dossier existant.
-Extraire l'archive dans un dossier à part pour un test isolé, ou **remplacer
-les fichiers du projet existant** en conservant son dossier .git et sa .venv
-locale. L'archive ne contient ni .git, ni .venv : ces dossiers sont spécifiques
-à l'ordinateur et au dépôt.
+## 1. Présentation
 
-Depuis la racine du projet :
+Le projet reprend le RAG documentaire existant et l'enrichit avec un agent
+principal (Single Agent) capable de choisir et de combiner trois outils :
+
+- Documents : récupération de passages PDF avec ChromaDB.
+- SQL : interrogation d'un catalogue SQLite en lecture seule.
+- Web : recherche d'informations externes avec DDGS.
+
+LangChain et LangGraph gèrent les outils et le déroulement de l'agent.
+Ollama fournit le modèle local et Streamlit l'interface utilisateur.
+
+## 2. Prérequis
+
+- Python 3.11, Git et Ollama (https://ollama.com/download).
+- Une connexion Internet pour installer les dépendances, télécharger les
+  modèles absents et effectuer les recherches Web.
+- Un ordinateur disposant de suffisamment de mémoire et d'espace disque
+  pour exécuter le modèle local.
+
+SQLite est inclus dans Python ; aucun serveur SQL supplémentaire n'est requis.
+
+## 3. Installation sous Windows (CMD)
+
+### 3.1. Récupérer le projet
 
 ```cmd
+git clone -b feature/agentic-rag https://github.com/sarra-ibn-hadj-mohamed/AI_ML_Knowledge_Assistant.git
+cd AI_ML_Knowledge_Assistant
+```
+
+Si la version agentique a été fusionnée dans main, on peut cloner cette
+branche à la place. Pour un projet déjà téléchargé, se placer dans son
+dossier racine (celui qui contient requirements.txt et streamlit_app.py).
+
+### 3.2. Créer et activer l'environnement Python
+
+```cmd
+py -3.11 -m venv .venv
 .venv\Scripts\activate
+python --version
+```
+
+Si le lanceur py est absent, utiliser `python -m venv .venv` après avoir
+vérifié la version de Python. Ne pas recréer un environnement déjà fonctionnel.
+
+### 3.3. Installer et vérifier les dépendances
+
+```cmd
+python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
+python -m pip check
+python -m tests.test_environment
+```
+
+Résultat attendu : `Environnement prêt.`
+
+Le fichier requirements.txt liste les dépendances directes. Les versions
+exactes du PC de benchmark n'ayant pas été exportées, elles ne sont pas
+figées. Après validation de l'installation, on peut enregistrer les
+versions réellement installées avec :
+
+```cmd
+python -m pip freeze > requirements-lock.txt
+```
+
+### 3.4. Préparer Ollama
+
+Démarrer Ollama et vérifier les modèles présents :
+
+```cmd
 ollama list
-python -m pytest -q tests
+```
+
+Télécharger uniquement les modèles manquants :
+
+```cmd
+ollama pull llama3.1:8b
+ollama pull nomic-embed-text
+```
+
+Le premier sert à la génération et au raisonnement agentique ; le second
+aux embeddings des PDF. Si Ollama ne répond pas et que son serveur est
+arrêté, lancer `ollama serve` dans un autre terminal et le laisser ouvert.
+
+### 3.5. Initialiser la base SQLite
+
+```cmd
+python database/init_db.py
+python -m tests.test_database
+```
+
+Le script utilise database/schema.sql et database/seed.sql et crée la
+base database/ai_ml.db si nécessaire. La base initiale contient :
+
+| Table | Nombre de lignes |
+| --- | ---: |
+| categories | 4 |
+| algorithms | 12 |
+| applications | 24 |
+
+Le script peut être relancé sans dupliquer les données initiales. Le test
+vérifie l'intégrité, les relations et les agrégations.
+
+### 3.6. Préparer l'index documentaire
+
+Les quatre PDF sont dans le dossier documents/. L'index ChromaDB généré
+(chroma_db/) est ignoré par Git. **Après un nouveau clonage, il faut donc
+le créer une seule fois :**
+
+```cmd
+python app.py
+```
+
+Ce script charge les PDF, découpe le texte, calcule les embeddings et
+enregistre l'index. À la fin, saisir une question lorsqu'il la demande
+ou arrêter avec Ctrl+C après la fin de l'indexation.
+
+Vérifier le nombre de passages indexés :
+
+```cmd
+python -c "from src.retriever import get_collection; print(get_collection().count())"
+```
+
+Avec le corpus et les paramètres d'origine, 205 chunks sont attendus.
+Si un index correct existe déjà, ne pas le reconstruire.
+
+## 4. Exécution de l'application
+
+Depuis la racine du projet, avec Ollama démarré et .venv activé :
+
+```cmd
 python -m streamlit run streamlit_app.py
 ```
 
-Si le projet est extrait dans un nouveau dossier, créer d'abord l'environnement
-avec `py -3.11 -m venv .venv` (ou `python -m venv .venv`), puis l'activer.
-Ollama doit être installé et en cours d'exécution. Modèles d'origine :
-`llama3.1:8b` et `nomic-embed-text`. Ne télécharger que les modèles absents.
-**Ne pas lancer app.py pour démarrer l'interface** : ce script historique
-construit l'index et n'est utile que lorsque l'index doit être reconstruit.
-La base SQL est déjà présente ; `python database/init_db.py` est une
-initialisation idempotente si nécessaire.
+Ouvrir **http://localhost:8501**.
 
-Ouvrir http://localhost:8501. Le fichier LANCER_APP.cmd permet de relancer
-rapidement l'application quand l'environnement est déjà prêt.
+Sous Windows, on peut également utiliser LANCER_APP.cmd après
+l'installation. Arrêter l'application avec Ctrl+C dans le terminal.
 
-## Pourquoi cette version est plus légère
+L'interface propose trois modes :
 
-La version précédente demandait au LLM de décider à nouveau après chaque outil.
-Pour la question T1, une exécution locale a affiché 407,557 s, 6 appels LLM,
-10 479 tokens et 3 appels outils, avec réponse insuffisante.
-La nouvelle version produit **un plan groupé** (un appel), exécute les outils
-prévus, génère une réponse (un appel) puis la vérifie (un appel). Une relance
-Reflection est autorisée si nécessaire. Text-to-SQL compte son appel séparé.
+| Mode | Fonction |
+| --- | --- |
+| RAG classique (PDF) | RAG documentaire initial. |
+| Agentic RAG (PDF seulement) | Agent avec recherche documentaire. |
+| Agentic RAG (PDF + SQL + Web) | Agent utilisant les trois sources. |
 
-- PDF seul sans relance : 3 générations LLM et normalement une recherche.
-- SQL ou combinaison avec SQL : 3 générations agent + 1 Text-to-SQL si ce
-  dernier est appelé une fois, hors relance.
-- Une relance supplémentaire au maximum ; plafond 4 recherches au total.
-- Contexte de 4096 tokens et génération plafonnée ; clients Ollama réutilisés.
-- En cas de verdict pass, le vérificateur conserve la réponse candidate sans
-  demander au modèle de la reproduire ; correction possible en cas de revise.
-- L'index d'origine est réutilisé. Quand le nom d'un PDF est explicitement
-  mentionné, le retriever filtre le document et rerange les candidats par
-  similarité et concordance lexicale. Top-k final reste 3 dans les deux modes.
-- Les preuves du prompt sont compactées ; la trace conserve le résultat brut.
+Les réponses affichent les sources, les métriques et les traces des outils.
+Ne pas saisir de données sensibles : les requêtes Web sont envoyées à un
+service externe.
 
-Ces changements réduisent le nombre théorique d'appels et la taille des prompts.
-Ils ne garantissent pas un temps précis sur la machine locale. La qualité et
-la latence réelles doivent être mesurées. Le modèle 8B peut rester lent sur
-une GTX 1650 4 Go. Pendant une réponse, dans un autre CMD : `ollama ps`
-et `nvidia-smi`. Si un autre modèle **déjà installé** est choisi, le configurer
-dans CMD avant de lancer l'app, par exemple :
+## 5. Questions de démonstration
+
+Choisir le mode multi-sources et effacer la conversation entre les tests
+indépendants. Pour tester la mémoire, conserver l'historique.
+
+| Test | Question |
+| --- | --- |
+| PDF | What are the key concepts of artificial intelligence mentioned in the Elements of AI course? |
+| SQL | How many algorithms are stored in our SQL catalog? |
+| Web | Search the Web for recent developments in artificial intelligence and provide source URLs. |
+| PDF + SQL | Explain unsupervised learning according to our PDFs and list the unsupervised algorithms in our SQL database. |
+| Trois sources | Explain clustering from our PDFs, list the unsupervised algorithms in our SQL catalog and search the Web for recent clustering research. |
+| Hors périmètre | What is the capital of Japan? |
+
+Le catalogue compte 12 algorithmes. La catégorie Unsupervised Learning
+contient DBSCAN, K-Means et PCA (réduction dimensionnelle). Le dernier
+exemple est refusé par le mode agentique. Les résultats générés peuvent
+varier et les recherches Web peuvent échouer.
+
+## 6. Tests et évaluation comparative
+
+Après préparation de la base et de l'index :
 
 ```cmd
-set AI_ML_MODEL=nom_exact_du_modele
+python -m pytest -q tests
 ```
 
-Le modèle est partagé par les trois modes et le benchmark. Revenir au modèle
-initial avec `set AI_ML_MODEL=`. Si un contexte de 4096 est insuffisant pour des
-requêtes complexes, tester `set AI_ML_NUM_CTX=8192` (plus coûteux en mémoire),
-et conserver le même paramètre pour les modes comparés. Le modèle d'embeddings
-reste inchangé ; il ne faut pas réindexer uniquement pour changer de LLM.
-
-## Architecture
-
-```mermaid
-flowchart TD
-    Q[Question et historique] --> P[LLM : plan groupé]
-    P -->|Hors périmètre| F[Réponse finale]
-    P -->|Plan validé| T[Documents - SQL - Web]
-    T -->|Autres outils prévus| T
-    T -->|Observations| D[LLM : réponse candidate]
-    D --> R[LLM : Reflection]
-    R -->|Au plus une relance| T
-    R -->|Valider / corriger / insuffisance| F
-```
-
-LangChain définit les trois outils, LangGraph gère l'état et les chemins
-conditionnels. Le choix et la reformulation sont dynamiques, mais le nombre
-d'appels est borné. La mémoire de session (4 derniers messages, contenu borné)
-sert à résoudre les références, jamais comme preuve nouvelle.
-
-## Code source
-
-| Fichier | Rôle |
-|---|---|
-| src/loader.py, chunker.py, embeddings.py, vector_store.py | Pipeline d'indexation original |
-| src/retriever.py | Recherche vectorielle partagée, ciblage PDF nommé et reranking |
-| src/rag_chain.py | Prompt et fonctions classiques d'origine |
-| agentic/config.py | Paramètres modèle, contexte, limites |
-| agentic/document_tool.py | Outil LangChain de retrieval |
-| agentic/sql_tool.py | Génération SQL, protection SELECT, exécution |
-| agentic/web_tool.py | Recherche externe via DDGS, extraits et URL |
-| agentic/guardrails.py | Vérification entrées, outils autorisés, citations |
-| agentic/metrics.py | Temps de génération, compteurs LLM et tokens |
-| agentic/agent.py | Plan, état LangGraph, recherches, synthèse, Reflection |
-| agentic/classic.py | Baseline instrumentée (même modèle et même retriever) |
-| streamlit_app.py | Les trois modes, historique, traçabilité, métriques |
-| database/schema.sql, seed.sql, init_db.py | Schéma et alimentation |
-| evaluation/benchmark.py, visualization.py | Mesures, tableaux, figures |
-| evaluation/smoke_test.py | Scénarios de validation réelle regroupés |
-| tests/ | Tests hors ligne |
-
-## Test de l'application (commencer par T1)
-
-Dans le mode Agentic RAG (PDF + SQL + Web), poser :
-
-```text
-What are the key concepts of artificial intelligence mentioned in the Elements of AI course?
-```
-
-Vérifier : autonomy and adaptivity, source elements_of_ai.pdf, page 1 ;
-3 appels LLM et 1 appel documentaire sont attendus en l'absence de relance.
-Il ne s'agit pas d'une mesure réelle anticipée. Regarder les actions dans
-« Traçabilité : actions, observations et mesures » si la réponse échoue.
-Ne pas continuer le benchmark si cette réponse reste insuffisante ou trop lente.
-
-Puis, tester les questions SQL, Web, les combinaisons et la mémoire.
-Le script suivant enchaîne tous les scénarios réels et sauvegarde les traces :
+Les tests automatisés combinent des vérifications de la base et de l'index
+avec des sorties LLM/Web simulées. Pour les scénarios réels :
 
 ```cmd
 python -m evaluation.smoke_test
 ```
 
-Ne pas confondre les tests offline utilisant des doubles de test et ce test
-réel nécessitant les modèles Ollama et Internet. Les vérifications automatiques
-portent sur les parcours et résultats techniques ; contrôler les réponses aussi.
+Ollama et Internet sont nécessaires. Vérifier les réponses et sources,
+et pas uniquement les statuts.
 
-## Évaluation comparative
-
-Après validation fonctionnelle, arrêter Streamlit avec Ctrl+C :
+Pour le benchmark, arrêter Streamlit et garder Ollama démarré.
+Essai court sur une question PDF (les deux modes), puis benchmark complet :
 
 ```cmd
-python -m evaluation.benchmark --quick
-python -m evaluation.visualization
-```
-
-L'essai court contient T1 et M4. Pour l'analyse complète :
-
-```cmd
+python -m evaluation.benchmark --quick --documents-only
 python -m evaluation.benchmark
 python -m evaluation.visualization
 ```
 
-T1–T5 : comparaison à sources identiques (classique vs documents).
-M1–M4 : valeur ajoutée SQL/Web (documents vs multi-sources).
-Même modèle, même corpus, température 0, fenêtre de contexte, retriever et
-top-k pour les modes comparés. L'ordre alterne ; le préchauffage est exclu.
-Les tokens d'entrée/sortie de tous les appels de génération sont ajoutés, y
-compris Text-to-SQL. Les embeddings ne sont pas des appels de génération.
-Les échecs et valeurs manquantes restent visibles. Aucune donnée simulée de
-performance n'est livrée.
+Le benchmark complet comprend 9 questions et 18 exécutions. Il peut prendre
+plusieurs dizaines de minutes. Les résultats CSV, les traces JSONL et les
+graphiques PNG sont générés dans evaluation/results/. Les notes qualitatives
+sont complétées après examen des réponses et des preuves.
 
-Le benchmark crée un dossier dans evaluation/results/ avec results.csv et
-traces.jsonl. Compléter manuellement les notes au vu de la preuve :
+Pour visualiser les résultats de l'exécution finale du 30 décembre 2026
+(si ce dossier est présent dans le dépôt) :
 
-- quality, accuracy, relevance, citation_score : 0 insuffisant, 1 partiel,
-  2 complet et correct.
-- hallucination : 0 aucune identifiée, 1 affirmation inventée.
-- notes : justification, page, SQL ou URL, limites.
-- Laisser vide si non évalué ; ne jamais inventer un résultat.
+```cmd
+python -m evaluation.visualization --run "evaluation\results\20261230_180823_987608"
+```
 
-Relancer visualization après notation pour créer summary.csv et les PNG. Les
-notes vides ne sont pas transformées en zéro. Pour le rapport, utiliser
-RAPPORT_A_COMPLETER.md et les preuves réelles. Le fichier questions.json
-contient les questions historiques et les nouvelles questions multi-sources.
+Consulter ANALYSE_COMPARATIVE.md dans le dossier des résultats pour les
+performances mesurées, les notes, leurs justifications et les limites.
 
-## Garde-fous et limites
+## 7. Structure du projet
 
-SQL : requête SELECT unique, mode=ro, query_only, authorizer avec liste
-blanche des trois tables/fonctions, timeout SQLite et plafond de lignes.
-Le Web envoie la requête à un moteur externe : **ne saisir aucun secret ou
-donnée personnelle**. Les extraits Web peuvent être incomplets ou anciens.
-Le périmètre IA/ML et la pertinence sont vérifiés par le LLM ; ce mécanisme
-n'offre pas de garantie absolue. La syntaxe des citations est vérifiée,
-pas l'implication logique de chaque affirmation. La Reflection utilise
-le même modèle, qui peut se tromper. Si les preuves sont insuffisantes,
-le système signale sa limite au lieu de fabriquer une réponse.
-Les preuves longues peuvent être compactées ; la trace garde les observations
-intégrales et les limites de résultats. Le bonus MCP et l'architecture
-multi-agent alternative ne sont pas implémentés.
+```text
+AI_ML_Knowledge_Assistant/
+├── documents/           # Corpus PDF
+├── src/                 # Pipeline RAG et retriever
+├── agentic/             # Agent, outils, guardrails et métriques
+├── database/
+│   ├── schema.sql       # Création des tables
+│   ├── seed.sql         # Alimentation
+│   ├── init_db.py       # Initialisation
+│   └── ai_ml.db         # Base SQLite, créée si absente
+├── chroma_db/           # Index local généré, ignoré par Git
+├── evaluation/          # Benchmark, tests réels et graphiques
+├── tests/               # Tests automatisés
+├── app.py               # Indexation du corpus
+├── streamlit_app.py     # Interface principale
+├── LANCER_APP.cmd       # Lancement Windows
+├── requirements.txt
+└── README.md
+```
 
-## Publication GitHub
+## 8. Dépannage et limites
 
-Le projet doit rester public selon le cahier des charges. Garder l'historique
-du dépôt existant. Contrôler git status et git diff avant commit.
-Ne pas publier .venv, secrets, caches ou résultats non vérifiés. Le fichier
-.gitignore ignore l'index ChromaDB généré (il est fourni dans cette archive)
-et les résultats locaux. Si l'index n'est pas versionné, le dépôt doit fournir
-le corpus autorisé et les instructions de reconstruction via app.py.
-Ne jamais exposer des informations sensibles dans les traces.
+| Problème | Solution |
+| --- | --- |
+| ModuleNotFoundError | Activer .venv, puis réinstaller requirements.txt avec le Python de cet environnement. |
+| Ollama inaccessible | Démarrer Ollama et vérifier ollama list. |
+| Collection ChromaDB absente | Vérifier les PDF et lancer python app.py. |
+| Base SQL introuvable | Lancer python database/init_db.py. |
+| Génération lente | Consulter ollama ps ; la vitesse dépend du matériel. |
 
-Voir TESTS_ET_CORRECTIONS.md pour les contrôles réalisés sur cette version.
+Pour le benchmark et l'interface, le modèle par défaut est llama3.1:8b et le
+contexte par défaut est de 4096 tokens. Pour sélectionner un autre modèle
+déjà installé, définir `set AI_ML_MODEL=nom_du_modele` dans CMD. Revenir au
+modèle par défaut avec `set AI_ML_MODEL=`. Garder la même configuration
+pour comparer les modes.
+
+Le SQL est limité à la lecture seule ; les questions complexes sont
+transformées dynamiquement en SQL, et les comptages simples reconnus peuvent
+utiliser des requêtes déterministes. Le graphe limite les recherches à 4,
+avec au maximum une relance de Reflection. La fiabilité des réponses et des
+citations n'est pas garantie : les erreurs et réponses partielles observées
+sont conservées dans les résultats et l'analyse comparative.

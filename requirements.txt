@@ -1,13 +1,32 @@
+# AI & ML Knowledge Assistant
+# Python 3.11 recommandé
+# Installation : python -m pip install -r requirements.txt
+# Dépendances directes ; versions exactes documentables avec pip freeze.
+
+# Interface utilisateur
 streamlit
+
+# Extraction, découpage et indexation des PDF
 pymupdf
 langchain-text-splitters
-ollama
 chromadb
+
+# Ollama et architecture agentique
+ollama
 langchain
 langchain-core
 langchain-ollama
 langgraph
+
+# Recherche Web
 ddgs
+
+# Analyse et visualisation
 pandas
 matplotlib
+
+# Tests automatisés
 pytest
+
+# sqlite3 est inclus dans la bibliothèque standard Python.
+# Le serveur Ollama et les modèles doivent être installés séparément.
