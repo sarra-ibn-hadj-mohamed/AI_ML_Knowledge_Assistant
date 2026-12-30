@@ -1,170 +1,89 @@
-
+"""Interface unique : RAG classique et deux modes Agentic RAG."""
 import streamlit as st
+from agentic.agent import run_agent, DOC_MODE, MULTI_MODE
+from agentic.classic import run_classic
+from agentic.config import MODEL_NAME, NUM_CTX, MAX_TOOL_CALLS
 
-from src.retriever import search_chunks
-from src.rag_chain import generate_answer
+st.set_page_config(page_title="AI & ML Knowledge Assistant", page_icon="🤖", layout="wide")
+st.title("AI & ML Knowledge Assistant")
+st.caption("RAG classique · Agentic RAG multi-sources")
 
-
-# ==========================================
-# CONFIGURATION DE L'APPLICATION
-# ==========================================
-
-st.set_page_config(
-    page_title="AI & ML Knowledge Assistant",
-    page_icon="🤖",
-    layout="wide"
-)
-
-st.title("🤖 AI & ML Knowledge Assistant")
-
-st.write(
-    "Assistant intelligent permettant de poser des questions "
-    "sur des documents relatifs à l'Intelligence Artificielle "
-    "et au Machine Learning."
-)
-
-st.divider()
-
-
-# ==========================================
-# INITIALISATION DE L'HISTORIQUE
-# ==========================================
-
-if "messages" not in st.session_state:
-    st.session_state.messages = []
-
-
-# ==========================================
-# BARRE LATERALE
-# ==========================================
+MODES = {"RAG classique (PDF)": "classic",
+         "Agentic RAG (PDF seulement)": DOC_MODE,
+         "Agentic RAG (PDF + SQL + Web)": MULTI_MODE}
+if "conversations" not in st.session_state:
+    st.session_state.conversations = {mode: [] for mode in MODES.values()}
 
 with st.sidebar:
-    st.header("⚙️ Informations")
-
-    st.write("**Modèle d'embedding :**")
-    st.write("nomic-embed-text")
-
-    st.write("**Modèle de génération :**")
-    st.write("llama3.1:8b")
-
-    st.write("**Base vectorielle :**")
-    st.write("ChromaDB")
-
-    st.write("**Top-k :** 3")
-
-    st.divider()
-
-    if st.button("Effacer la conversation"):
-        st.session_state.messages = []
+    label = st.radio("Mode de recherche", list(MODES),
+                     index=2)
+    mode = MODES[label]
+    st.write("**LLM :**", MODEL_NAME)
+    st.write("**Contexte :**", NUM_CTX)
+    st.write("**Limite recherches :**", MAX_TOOL_CALLS)
+    st.write("**Embeddings :** nomic-embed-text")
+    st.write("**Vector Store :** ChromaDB · Top-k = 3")
+    if mode == MULTI_MODE:
+        st.info("Le Web envoie des requêtes à un service externe. Ne saisissez pas de données sensibles.")
+    if st.button("Effacer cette conversation"):
+        st.session_state.conversations[mode] = []
         st.rerun()
 
+messages = st.session_state.conversations[mode]
 
-# ==========================================
-# AFFICHAGE DE L'HISTORIQUE
-# ==========================================
 
-for message in st.session_state.messages:
+def render(result):
+    st.markdown(result["answer"])
+    status = result["status"]
+    if status != "success":
+        st.warning(f"Statut : {status}")
+    if result["sources"]:
+        title = "Sources des passages récupérés" if mode == "classic" else "Sources citées"
+        st.markdown(f"**{title}**")
+        for source in result["sources"]:
+            ref = f"[{source['id']}] " if "id" in source else ""
+            if source["kind"] == "document":
+                st.write(f"{ref}{source['source']} — page {source['page']}")
+            elif source["kind"] == "sql":
+                st.write(f"{ref}{source['source']}")
+                st.code(source["sql"], language="sql")
+            else:
+                st.write(f"{ref}{source.get('title', '')}")
+                st.write(source["source"])
+    m = result["metrics"]
+    cols = st.columns(4)
+    cols[0].metric("Temps (s)", m["duration_s"])
+    cols[1].metric("Appels LLM", m["llm_calls"])
+    cols[2].metric("Tokens", m["total_tokens"] if m["usage_complete"] else "N/D")
+    cols[3].metric("Appels outils", m["tool_calls"])
+    st.caption(f"Temps de génération LLM : {m.get('llm_duration_s', 0):.2f} s")
+    with st.expander("Traçabilité : actions, observations et mesures"):
+        for trace in result.get("traces", []):
+            st.markdown(f"**{trace['tool']} — {trace['status']}**")
+            st.write(trace["query"])
+            st.json(trace["observation"])
+        st.json(result.get("events", []))
+        if result.get("chunks"):
+            st.json(result["chunks"])
+        st.json(m)
 
+
+for message in messages:
     with st.chat_message(message["role"]):
+        if message["role"] == "user":
+            st.markdown(message["content"])
+        else:
+            render(message["result"])
 
-        st.markdown(message["content"])
-
-        # Afficher les sources de la réponse
-        if message["role"] == "assistant":
-
-            if message.get("sources"):
-                st.markdown("**📚 Sources des passages récupérés :**")
-
-                for source in message["sources"]:
-                    st.write(
-                        f"- {source['document']} "
-                        f"| Page {source['page']}"
-                    )
-
-            # Afficher les chunks récupérés
-            if message.get("chunks"):
-
-                with st.expander("🔍 Voir les passages récupérés (Top-3)"):
-
-                    for index, chunk in enumerate(
-                        message["chunks"], start=1
-                    ):
-                        metadata = chunk["metadata"]
-
-                        st.markdown(f"**Chunk {index}**")
-                        st.write(
-                            f"Source : {metadata['source']}"
-                        )
-                        st.write(
-                            f"Page : {metadata['page']}"
-                        )
-                        st.write(
-                            f"Distance : {chunk['distance']:.4f}"
-                        )
-                        st.write(chunk["content"])
-                        st.divider()
-
-
-# ==========================================
-# SAISIE DE LA QUESTION
-# ==========================================
-
-question = st.chat_input(
-    "Posez votre question sur l'IA ou le Machine Learning..."
-)
-
-
-# ==========================================
-# PIPELINE RAG
-# ==========================================
-
+question = st.chat_input("Posez votre question sur l'IA et le Machine Learning…")
 if question:
-
-    # Afficher la question
+    history = [{"role": m["role"], "content": m["content"]} for m in messages]
+    messages.append({"role": "user", "content": question})
     with st.chat_message("user"):
         st.markdown(question)
-
-    # Ajouter la question à l'historique
-    st.session_state.messages.append({
-        "role": "user",
-        "content": question
-    })
-
-    try:
-
-        with st.spinner(
-            "Recherche des informations et génération de la réponse..."
-        ):
-
-            # Étape 1 : Retrieval
-            retrieved_chunks = search_chunks(
-                question,
-                top_k=3
-            )
-
-            # Étape 2 : Génération de la réponse
-            answer, sources = generate_answer(
-                question,
-                retrieved_chunks
-            )
-
-        # Ajouter la réponse à l'historique
-        st.session_state.messages.append({
-            "role": "assistant",
-            "content": answer,
-            "sources": sources,
-            "chunks": retrieved_chunks
-        })
-
-        # Afficher la réponse immédiatement
-        st.rerun()
-
-    except Exception as error:
-
-        error_message = (
-            "Une erreur est survenue pendant le traitement "
-            "de votre question."
-        )
-
-        st.error(error_message)
-        st.exception(error)
+    with st.chat_message("assistant"):
+        with st.spinner("Recherche et vérification en cours…"):
+            result = (run_classic(question) if mode == "classic"
+                      else run_agent(question, mode=mode, history=history))
+        render(result)
+    messages.append({"role": "assistant", "content": result["answer"], "result": result})

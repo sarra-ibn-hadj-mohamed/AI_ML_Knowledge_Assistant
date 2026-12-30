@@ -3,18 +3,11 @@ pymupdf
 langchain-text-splitters
 ollama
 chromadb
-
-# Agentic AI
 langchain
+langchain-core
 langchain-ollama
 langgraph
-
-# Web Search
 ddgs
-
-# Evaluation
 pandas
 matplotlib
-
-# Tests
 pytest

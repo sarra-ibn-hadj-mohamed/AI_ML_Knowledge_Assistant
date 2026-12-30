@@ -1,22 +1,17 @@
-import sqlite3
-import langchain
-import langgraph
-import chromadb
-import ollama
-import pandas
-import matplotlib
+"""Vérifie les imports nécessaires."""
+def test_environment():
+    import langchain_core
+    import langgraph
+    import langchain_ollama
+    import chromadb
+    import ollama
+    import ddgs
+    import pandas
+    import matplotlib
+    import streamlit
+    import pymupdf
 
-from langchain_ollama import ChatOllama
-from ddgs import DDGS
 
-
-print("SQLite : OK")
-print("LangChain : OK")
-print("LangGraph : OK")
-print("ChromaDB : OK")
-print("Ollama : OK")
-print("Web Search : OK")
-print("Pandas : OK")
-print("Matplotlib : OK")
-
-print("\nEnvironnement prêt !")
+if __name__ == "__main__":
+    test_environment()
+    print("Environnement prêt.")
