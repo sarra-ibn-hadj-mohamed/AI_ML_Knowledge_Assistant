@@ -3,3 +3,18 @@ pymupdf
 langchain-text-splitters
 ollama
 chromadb
+
+# Agentic AI
+langchain
+langchain-ollama
+langgraph
+
+# Web Search
+ddgs
+
+# Evaluation
+pandas
+matplotlib
+
+# Tests
+pytest
